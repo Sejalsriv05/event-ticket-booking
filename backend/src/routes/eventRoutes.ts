@@ -1,17 +1,9 @@
 import { Router } from 'express';
-import { AppError } from '../errors/AppError';
 import { createAuthMiddleware } from '../middleware/authMiddleware';
 import { EventService } from '../services/eventService';
+import { parsePositiveIntParam } from '../utils/params';
 
 type AuthMiddleware = ReturnType<typeof createAuthMiddleware>;
-
-function parseEventId(rawId: string): number {
-  const id = Number(rawId);
-  if (!Number.isInteger(id) || id < 1) {
-    throw new AppError('Invalid event ID', 400);
-  }
-  return id;
-}
 
 export function createEventRouter(
   eventService: EventService,
@@ -51,7 +43,7 @@ export function createEventRouter(
 
   router.put('/:id', auth.requireAdmin, (req, res, next) => {
     try {
-      const id = parseEventId(req.params.id);
+      const id = parsePositiveIntParam(req.params.id, 'event ID');
       const event = eventService.updateEvent(id, (req.body ?? {}) as Record<string, unknown>);
       res.status(200).json({ event });
     } catch (err) {
@@ -61,7 +53,7 @@ export function createEventRouter(
 
   router.delete('/:id', auth.requireAdmin, (req, res, next) => {
     try {
-      const id = parseEventId(req.params.id);
+      const id = parsePositiveIntParam(req.params.id, 'event ID');
       eventService.deleteEvent(id);
       res.status(200).json({ message: 'Event deleted successfully' });
     } catch (err) {
