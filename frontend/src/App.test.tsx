@@ -92,12 +92,95 @@ describe('EventPulse Frontend SPA', () => {
     expect(screen.getByText('Sold Out Show')).toBeInTheDocument();
     expect(screen.getByText('Already Started Gala')).toBeInTheDocument();
 
-    const bookButtons = screen.getAllByRole('button', { name: /book|sold out|started/i });
+    const bookButtons = screen.getAllByRole('button', {
+      name: /^book$|^sold out$|^started$/i,
+    });
+    expect(bookButtons).toHaveLength(3);
     expect(bookButtons[0]).toBeEnabled();
     expect(bookButtons[1]).toBeDisabled();
     expect(bookButtons[2]).toBeDisabled();
 
     expect(screen.queryByRole('button', { name: /add event/i })).not.toBeInTheDocument();
+  });
+
+  it('displays user bookings and shows Cancel only on confirmed upcoming bookings', async () => {
+    localStorage.setItem('eventpulse_token', 'fake-user-token');
+    const user = userEvent.setup();
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith('/api/auth/me')) {
+          return new Response(
+            JSON.stringify({
+              user: { id: 2, name: 'Alice', email: 'alice@example.com', role: 'user' },
+            }),
+            { status: 200 }
+          );
+        }
+        if (url.includes('/api/bookings/me')) {
+          return new Response(
+            JSON.stringify({
+              bookings: [
+                {
+                  id: 10,
+                  userId: 2,
+                  eventId: 1,
+                  tickets: 2,
+                  totalPrice: 100,
+                  bookedAt: futureDate,
+                  status: 'confirmed',
+                  event: {
+                    id: 1,
+                    eventCode: 'UP-01',
+                    name: 'Available Concert',
+                    venue: 'Main Arena',
+                    category: 'concert',
+                    dateTime: futureDate,
+                    ticketPrice: 50,
+                  },
+                },
+                {
+                  id: 11,
+                  userId: 2,
+                  eventId: 2,
+                  tickets: 1,
+                  totalPrice: 40,
+                  bookedAt: futureDate,
+                  status: 'cancelled',
+                  event: {
+                    id: 2,
+                    eventCode: 'SO-01',
+                    name: 'Cancelled Show',
+                    venue: 'Small Club',
+                    category: 'concert',
+                    dateTime: futureDate,
+                    ticketPrice: 40,
+                  },
+                },
+              ],
+            }),
+            { status: 200 }
+          );
+        }
+        return new Response(JSON.stringify({ events: [] }), { status: 200 });
+      })
+    );
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /my bookings/i })).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /my bookings/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Available Concert')).toBeInTheDocument();
+    });
+    expect(screen.getByText('Cancelled Show')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /^cancel$/i })).toHaveLength(1);
   });
 
   it('shows Admin controls when logged in as admin', async () => {
