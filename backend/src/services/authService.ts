@@ -3,8 +3,7 @@ import jwt from 'jsonwebtoken';
 import { AppError } from '../errors/AppError';
 import { UserRepository } from '../repositories/userRepository';
 import { AuthTokenPayload, PublicUser, UserRecord } from '../types/models';
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import { requireNonEmptyString, requireValidEmail } from '../utils/validation';
 
 export interface AuthResponse {
   token: string;
@@ -22,16 +21,10 @@ export class AuthService {
   }
 
   register(input: { name?: unknown; email?: unknown; password?: unknown }): AuthResponse {
-    const name = typeof input.name === 'string' ? input.name.trim() : '';
-    const email = typeof input.email === 'string' ? input.email.trim().toLowerCase() : '';
+    const name = requireNonEmptyString(input.name, 'Name', 2);
+    const email = requireValidEmail(input.email);
     const password = typeof input.password === 'string' ? input.password : '';
 
-    if (name.length < 2) {
-      throw new AppError('Name must be at least 2 characters long', 400);
-    }
-    if (!EMAIL_REGEX.test(email)) {
-      throw new AppError('A valid email address is required', 400);
-    }
     if (password.length < 6) {
       throw new AppError('Password must be at least 6 characters long', 400);
     }
