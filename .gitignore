@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+backend/node_modules/
+frontend/node_modules/
+
+# Build outputs
+backend/dist/
+frontend/dist/
+
+# Environment & database files
+.env
+backend/.env
+frontend/.env
+*.sqlite
+*.sqlite-journal
+*.db
+backend/data/
+
+# Coverage & logs
+coverage/
+*.log
+npm-debug.log*
+
+# OS & editor
+.DS_Store
+.vscode/
+.idea/
