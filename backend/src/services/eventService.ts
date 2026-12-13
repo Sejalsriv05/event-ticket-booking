@@ -9,6 +9,7 @@ import {
   requireNonEmptyString,
   requireNonNegativeInt,
   requireNonNegativeNumber,
+  requirePositiveInt,
   requireValidIsoDate,
 } from '../utils/validation';
 
@@ -101,6 +102,15 @@ export class EventService {
     if (!deleted) {
       throw new AppError('Event not found', 404);
     }
+  }
+
+  addSeats(id: number, rawSeats: unknown): EventDto {
+    const seats = requirePositiveInt(rawSeats, 'seats');
+    const updated = this.eventRepo.addSeats(id, seats);
+    if (!updated) {
+      throw new AppError('Event not found', 404);
+    }
+    return this.eventRepo.toDto(updated);
   }
 
   private validateEventPayload(input: Record<string, unknown>): CreateEventData {

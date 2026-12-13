@@ -151,6 +151,19 @@ export class EventRepository {
     return result.changes > 0;
   }
 
+  addSeats(id: number, seats: number): EventRecord | undefined {
+    const now = new Date().toISOString();
+    const result = this.db
+      .prepare(
+        'UPDATE events SET seats_available = seats_available + ?, updated_at = ? WHERE id = ?'
+      )
+      .run(seats, now, id);
+    if (result.changes === 0) {
+      return undefined;
+    }
+    return this.findById(id);
+  }
+
   toDto(record: EventRecord): EventDto {
     return {
       id: record.id,

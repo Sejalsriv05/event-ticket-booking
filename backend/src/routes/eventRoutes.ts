@@ -1,5 +1,6 @@
 import { Router } from 'express';
-import { createAuthMiddleware } from '../middleware/authMiddleware';
+import { AuthenticatedRequest, createAuthMiddleware } from '../middleware/authMiddleware';
+import { BookingService } from '../services/bookingService';
 import { EventService } from '../services/eventService';
 import { parsePositiveIntParam } from '../utils/params';
 
@@ -7,6 +8,7 @@ type AuthMiddleware = ReturnType<typeof createAuthMiddleware>;
 
 export function createEventRouter(
   eventService: EventService,
+  bookingService: BookingService,
   auth: AuthMiddleware
 ): Router {
   const router = Router();
@@ -56,6 +58,30 @@ export function createEventRouter(
       const id = parsePositiveIntParam(req.params.id, 'event ID');
       eventService.deleteEvent(id);
       res.status(200).json({ message: 'Event deleted successfully' });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/:id/book', (req: AuthenticatedRequest, res, next) => {
+    try {
+      const eventId = parsePositiveIntParam(req.params.id, 'event ID');
+      const result = bookingService.bookTickets(
+        req.user!.userId,
+        eventId,
+        req.body?.tickets
+      );
+      res.status(201).json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.post('/:id/add-seats', auth.requireAdmin, (req, res, next) => {
+    try {
+      const eventId = parsePositiveIntParam(req.params.id, 'event ID');
+      const event = eventService.addSeats(eventId, req.body?.seats);
+      res.status(200).json({ event });
     } catch (err) {
       next(err);
     }
